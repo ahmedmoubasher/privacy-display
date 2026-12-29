@@ -1,5 +1,6 @@
 package com.privacydisplay
 enum class OverlayPattern(val displayName: String) {
+    FINE_LINES("Fine lines"),
     NONE("None"),
     GRID("Grid"),
     DOTS("Dots"),
@@ -7,10 +8,10 @@ enum class OverlayPattern(val displayName: String) {
     HEX("Hex");
     companion object {
         fun fromName(name: String?): OverlayPattern {
-            return entries.firstOrNull { it.name == name } ?: GRID
+            return entries.firstOrNull { it.name == name } ?: FINE_LINES
         }
         fun fromIndex(index: Int): OverlayPattern {
-            return entries.getOrElse(index) { GRID }
+            return entries.getOrElse(index) { FINE_LINES }
         }
         fun displayNames(): List<String> = entries.map { it.displayName }
     }

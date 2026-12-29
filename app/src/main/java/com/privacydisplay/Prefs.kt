@@ -12,10 +12,25 @@ object Prefs {
     private const val KEY_SELECTED_PACKAGES = "selected_packages"
     const val MIN_DIM_PERCENT = 0
     const val MAX_DIM_PERCENT = 70
-    const val DEFAULT_DIM_PERCENT = 40
+    const val DEFAULT_DIM_PERCENT = 12
     const val MIN_DENSITY = 0
     const val MAX_DENSITY = 100
     const val DEFAULT_DENSITY = 50
+    private const val KEY_DEFAULTS_VERSION = "defaults_version"
+    private const val DEFAULTS_VERSION = 2
+    /**
+     * One-time move to the new defaults (12% dim, Fine lines). Without this, a device that already
+     * stored the old defaults would keep showing 40% with the coarse grid.
+     */
+    fun applyDefaultMigrationIfNeeded(context: Context) {
+        val stored = prefs(context)
+        if (stored.getInt(KEY_DEFAULTS_VERSION, 1) >= DEFAULTS_VERSION) return
+        stored.edit()
+            .putInt(KEY_DIM_PERCENT, DEFAULT_DIM_PERCENT)
+            .putString(KEY_PATTERN, OverlayPattern.FINE_LINES.name)
+            .putInt(KEY_DEFAULTS_VERSION, DEFAULTS_VERSION)
+            .apply()
+    }
     private fun prefs(context: Context): SharedPreferences {
         return context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
@@ -34,7 +49,7 @@ object Prefs {
         prefs(context).edit().putInt(KEY_DIM_PERCENT, clamped).apply()
     }
     fun getPattern(context: Context): OverlayPattern {
-        return OverlayPattern.fromName(prefs(context).getString(KEY_PATTERN, OverlayPattern.GRID.name))
+        return OverlayPattern.fromName(prefs(context).getString(KEY_PATTERN, OverlayPattern.FINE_LINES.name))
     }
     fun setPattern(context: Context, pattern: OverlayPattern) {
         prefs(context).edit().putString(KEY_PATTERN, pattern.name).apply()

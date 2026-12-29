@@ -67,6 +67,7 @@ class OverlayService : Service() {
     }
     override fun onCreate() {
         super.onCreate()
+        Prefs.applyDefaultMigrationIfNeeded(this)
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         displayManager = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
@@ -326,6 +327,9 @@ class OverlayService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             params.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            // Cover the whole display, status bar and navigation bar included, instead of
+            // being inset by the system bars.
+            params.fitInsetsTypes = 0
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             params.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES

@@ -16,10 +16,14 @@ import kotlin.math.sqrt
  */
 class OverlayView(context: Context) : View(context) {
     private var dimPercent: Int = Prefs.DEFAULT_DIM_PERCENT
-    private var pattern: OverlayPattern = OverlayPattern.GRID
+    private var pattern: OverlayPattern = OverlayPattern.FINE_LINES
     private var patternDensity: Int = Prefs.DEFAULT_DENSITY
     private var windowAlpha: Float = 1.0f
     private val patternPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private companion object {
+        const val FINE_LINES_SPACING_DP = 5f
+        const val FINE_LINES_ALPHA = 0.18f
+    }
     private var tileBitmap: Bitmap? = null
     private var tileDirty: Boolean = true
     init {
@@ -103,6 +107,7 @@ class OverlayView(context: Context) : View(context) {
         }
         val bitmap = when (pattern) {
             OverlayPattern.NONE -> null
+            OverlayPattern.FINE_LINES -> createFineLinesTile(dp)
             OverlayPattern.GRID -> createGridTile(spacingDp, dp, drawPaint)
             OverlayPattern.DOTS -> createDotsTile(spacingDp, dp, patternAlphaInt)
             OverlayPattern.DIAGONAL_LINES -> createDiagonalTile(spacingDp, dp, drawPaint)
@@ -118,6 +123,31 @@ class OverlayView(context: Context) : View(context) {
         }
         tileDirty = false
     }
+    /**
+     * Fine lines: 1dp strokes about 5dp apart at a light 0.18 alpha, independent of the density
+     * slider. Head-on the screen still looks almost normal; from the side the lines compress and
+     * cover the content.
+     */
+    private fun createFineLinesTile(dp: Float): Bitmap {
+        val spacingPx = (FINE_LINES_SPACING_DP * dp).roundToInt().coerceAtLeast(4)
+        val strokePx = (1f * dp).coerceAtLeast(1f)
+        // Same window-alpha compensation as the other patterns, so the drawn alpha is the
+        // effective on-screen alpha.
+        val compensatedAlpha = (FINE_LINES_ALPHA / windowAlpha).coerceIn(0f, 1f)
+        val alphaInt = (compensatedAlpha * 255f).roundToInt().coerceIn(0, 255)
+        val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(alphaInt, 0, 0, 0)
+            strokeWidth = strokePx
+            style = Paint.Style.STROKE
+        }
+        val bmp = Bitmap.createBitmap(spacingPx, spacingPx, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val mid = spacingPx / 2f
+        c.drawLine(0f, mid, spacingPx.toFloat(), mid, linePaint)
+        c.drawLine(mid, 0f, mid, spacingPx.toFloat(), linePaint)
+        return bmp
+    }
+
     private fun createGridTile(spacingDp: Float, dp: Float, paint: Paint): Bitmap {
         val size = (spacingDp * dp).roundToInt().coerceAtLeast(6)
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
