@@ -47,7 +47,7 @@ class Prefs(context: Context) {
         get() = sp.getStringSet(KEY_APPS, emptySet())?.toHashSet() ?: HashSet()
 
     fun setPackageSelected(pkg: String, selected: Boolean) {
-        val current = selectedPackages
+        val current = selectedPackages.toMutableSet()
         if (selected) current.add(pkg) else current.remove(pkg)
         sp.edit().putStringSet(KEY_APPS, current).apply()
     }
